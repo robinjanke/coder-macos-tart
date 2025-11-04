@@ -23,12 +23,5 @@ terraform {
 }
 
 provider "gitlab" {
-  token = var.gitlab_token
-}
-
-
-
-
-provider "aws" {
-  region = var.region
+  token = data.coder_parameter.gitlab_token.value
 }
