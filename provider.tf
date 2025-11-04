@@ -23,5 +23,5 @@ terraform {
 }
 
 provider "gitlab" {
-  token = data.coder_parameter.gitlab_token.value
+  token = var.gitlab_token
 }

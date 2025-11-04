@@ -8,7 +8,7 @@ resource "coder_metadata" "workspace_info" {
   }
   item {
     key   = "VM Host"
-    value = data.coder_parameter.mac_host.value
+    value = var.mac_host
   }
 }
 
@@ -22,10 +22,10 @@ data "coder_workspace_owner" "me" {
 
 resource "ssh_resource" "setup_tart_vm_script" {
   count    = data.coder_workspace.me.start_count == 0 ? 0 : 1
-  host     = data.coder_parameter.mac_host.value
-  user     = data.coder_parameter.mac_user.value
+  host     = var.mac_host
+  user     = var.mac_user
   agent    = false
-  password = data.coder_parameter.mac_password.value
+  password = var.mac_password
 
   file {
     content = templatefile("${path.module}/setup-tart-vm.sh", {
@@ -36,13 +36,13 @@ resource "ssh_resource" "setup_tart_vm_script" {
       private_ssh_key_base64 = base64encode(data.coder_workspace_owner.me.ssh_private_key)
       full_name              = data.coder_workspace_owner.me.full_name
       username               = data.coder_workspace_owner.me.name
-      gitlab_token           = data.coder_parameter.gitlab_token.value
-      registry_url           = data.coder_parameter.registry_url.value
-      registry_user          = data.coder_parameter.registry_user.value
-      registry_password      = data.coder_parameter.registry_password.value
-      image                  = data.coder_parameter.tart_image.value
+      gitlab_token           = var.gitlab_token
+      registry_url           = var.registry_url
+      registry_user          = var.registry_user
+      registry_password      = var.registry_password
+      image                  = var.tart_image
     })
-    destination = "/Users/${data.coder_parameter.mac_user.value}/tart/setup-tart-vm-${data.coder_workspace.me.name}.sh"
+    destination = "/Users/${var.mac_user}/tart/setup-tart-vm-${data.coder_workspace.me.name}.sh"
     permissions = "0700"
   }
 
@@ -55,15 +55,15 @@ resource "terraform_data" "destroy_tart_vm" {
 
   input = {
     vm_name = "coder-${data.coder_workspace.me.name}"
-    user = data.coder_parameter.mac_user.value
-    host = data.coder_parameter.mac_host.value
+    user = var.mac_user
+    host = var.mac_host
   }
 
   connection {
     type = "ssh"
     user = self.input.user
     host = self.input.host
-    private_key = file(data.coder_parameter.ssh_private_key_path.value)
+    private_key = file(var.ssh_private_key_path)
   }
 
   provisioner "remote-exec" {
@@ -82,15 +82,15 @@ resource "null_resource" "setup_tart_vm" {
   ]
   connection {
     type = "ssh"
-    user = data.coder_parameter.mac_user.value
-    host = data.coder_parameter.mac_host.value
-    private_key = file(data.coder_parameter.ssh_private_key_path.value)
+    user = var.mac_user
+    host = var.mac_host
+    private_key = file(var.ssh_private_key_path)
   }
 
   provisioner "remote-exec" {
     inline = [
       # start Coder agent
-      "/Users/${data.coder_parameter.mac_user.value}/tart/setup-tart-vm-${data.coder_workspace.me.name}.sh",
+      "/Users/${var.mac_user}/tart/setup-tart-vm-${data.coder_workspace.me.name}.sh",
     ]
   }
 }
