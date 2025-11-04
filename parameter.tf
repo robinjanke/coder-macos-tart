@@ -9,7 +9,7 @@ data "coder_parameter" "ai_prompt" {
 
 # GitLab Project
 data "gitlab_group_subgroups" "apps" {
-  group_id = "xxx"
+  group_id = var.gitlab_group_id
 }
 
 data "coder_parameter" "gitlab_project" {

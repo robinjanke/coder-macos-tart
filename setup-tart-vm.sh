@@ -7,19 +7,26 @@ set -Eeuo pipefail
 # Make sure that CODER_WORKSPACE_NAME is set
 export CODER_WORKSPACE_NAME="${coder_workspace_name}"
 
-export REGISTRY_URL="my-registry.de"
-export REGISTRY_USER="my-registry-user"
-export REGISTRY_PASSWORD="my-registry-password"
-export IMAGE="my-image:latest"
+# Registry configuration from Terraform template
+export REGISTRY_URL="${registry_url}"
+export REGISTRY_USER="${registry_user}"
+export REGISTRY_PASSWORD="${registry_password}"
+export IMAGE="${image}"
+
+# Validate required environment variables
+if [[ -z "$REGISTRY_URL" || -z "$REGISTRY_USER" || -z "$REGISTRY_PASSWORD" || -z "$IMAGE" ]]; then
+  echo "❌ Error: Required environment variables not set (REGISTRY_URL, REGISTRY_USER, REGISTRY_PASSWORD, IMAGE)"
+  exit 1
+fi
 
 # Setup the VM
 echo "🤖 Going to login to the registry and pull the image..."
-echo $REGISTRY_PASSWORD | /opt/homebrew/bin/docker login --username $REGISTRY_USER --password-stdin $REGISTRY_URL
-/opt/homebrew/bin/tart pull $REGISTRY_URL/$IMAGE
+echo "$REGISTRY_PASSWORD" | /opt/homebrew/bin/docker login --username "$REGISTRY_USER" --password-stdin "$REGISTRY_URL"
+/opt/homebrew/bin/tart pull "$REGISTRY_URL/$IMAGE"
 echo "✅ Pulled image $REGISTRY_URL/$IMAGE successfully."
 
 echo "🤖 Going to clone the VM..."
-/opt/homebrew/bin/tart clone $REGISTRY_URL/$IMAGE "coder-$CODER_WORKSPACE_NAME"
+/opt/homebrew/bin/tart clone "$REGISTRY_URL/$IMAGE" "coder-$CODER_WORKSPACE_NAME"
 echo "✅ VM cloned successfully to coder-$CODER_WORKSPACE_NAME."
 
 # Start the VM
@@ -43,7 +50,7 @@ done
 
 # Setup repositories inside the VM
 echo "🤖 Going to setup the repositories inside the VM..."
-/opt/homebrew/bin/tart exec "coder-$CODER_WORKSPACE_NAME" /usr/local/bin/setup-repositories --gitlab_group_path="${gitlab_group_path}" --private-ssh-key-base64="${private_ssh_key_base64}" --full-name="${full_name}" --username="${username}"  --gitlab-token="${gitlab_token}"
+/opt/homebrew/bin/tart exec "coder-$CODER_WORKSPACE_NAME" /usr/local/bin/setup-repositories --gitlab_group_path="${gitlab_group_path}" --private-ssh-key-base64="${private_ssh_key_base64}" --full-name="${full_name}" --username="${username}" --gitlab-token="${gitlab_token}"
 echo "✅ Repositories setup successfully."
 
 ## Setup the MacOS System

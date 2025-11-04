@@ -25,18 +25,22 @@ resource "ssh_resource" "setup_tart_vm_script" {
   host     = var.mac_host
   user     = var.mac_user
   agent    = false
-  password = "xxx"
+  password = var.mac_password
 
   file {
     content = templatefile("${path.module}/setup-tart-vm.sh", {
-      coder_workspace_name = data.coder_workspace.me.name
-      coder_agent_url      = data.coder_workspace.me.access_url
-      coder_agent_token    = coder_agent.dev.token
-      gitlab_group_path    = data.coder_parameter.gitlab_project.value
+      coder_workspace_name   = data.coder_workspace.me.name
+      coder_agent_url        = data.coder_workspace.me.access_url
+      coder_agent_token      = coder_agent.dev.token
+      gitlab_group_path      = data.coder_parameter.gitlab_project.value
       private_ssh_key_base64 = base64encode(data.coder_workspace_owner.me.ssh_private_key)
-      full_name            = data.coder_workspace_owner.me.full_name
-      username             = data.coder_workspace_owner.me.name
-      gitlab_token         = var.gitlab_token
+      full_name              = data.coder_workspace_owner.me.full_name
+      username               = data.coder_workspace_owner.me.name
+      gitlab_token           = var.gitlab_token
+      registry_url           = var.registry_url
+      registry_user          = var.registry_user
+      registry_password      = var.registry_password
+      image                  = var.tart_image
     })
     destination = "/Users/${var.mac_user}/tart/setup-tart-vm-${data.coder_workspace.me.name}.sh"
     permissions = "0700"
@@ -59,7 +63,7 @@ resource "terraform_data" "destroy_tart_vm" {
     type = "ssh"
     user = self.input.user
     host = self.input.host
-    private_key = file("/home/coder/.ssh/id_ed25519")
+    private_key = file(var.ssh_private_key_path)
   }
 
   provisioner "remote-exec" {
@@ -80,7 +84,7 @@ resource "null_resource" "setup_tart_vm" {
     type = "ssh"
     user = var.mac_user
     host = var.mac_host
-    private_key = file("/home/coder/.ssh/id_ed25519")
+    private_key = file(var.ssh_private_key_path)
   }
 
   provisioner "remote-exec" {
